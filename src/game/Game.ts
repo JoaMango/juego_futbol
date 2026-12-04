@@ -1,4 +1,5 @@
 import type { Sprites } from '../assets';
+import { BALL_KINDS, BUBBLE, BUBBLE_KINDS, type BallKind } from '../balls';
 import { SimpleAI } from '../ai/SimpleAI';
 import { COKER, DAVO, type CharacterDef } from '../characters';
 import { GROUND_Y, PLAYER, STEP, RULES, WORLD } from '../config';
@@ -49,6 +50,11 @@ export class Game {
   private noticeText = '';
   private noticeSub = '';
 
+  /** Burbuja con una pelota especial flotando en el aire. */
+  private bubble: { x: number; y: number; kind: BallKind; life: number; bob: number } | null = null;
+  /** Segundos que faltan para la próxima burbuja. */
+  private bubbleWait = 0;
+
   /** Se llama una sola vez cuando el partido termina. */
   onMatchEnd: ((outcome: MatchOutcome) => void) | null = null;
   private lastTime = 0;
@@ -77,6 +83,7 @@ export class Game {
 
     this.kickoff();
     this.remaining = this.rules.timeLimit ?? 0;
+    this.waitForBubble(6);
   }
 
   start(): void {
@@ -105,7 +112,10 @@ export class Game {
       notice: this.notice,
       noticeText: this.noticeText,
       noticeSub: this.noticeSub,
-      ball: { x: this.ball.x, y: this.ball.y, angle: this.ball.angle },
+      ball: { x: this.ball.x, y: this.ball.y, angle: this.ball.angle, kind: this.ball.kind },
+      bubble: this.bubble
+        ? { x: this.bubble.x, y: this.bubble.y, kind: this.bubble.kind }
+        : null,
       players: [this.players[0].netState(), this.players[1].netState()],
     };
   }
@@ -127,9 +137,13 @@ export class Game {
     this.noticeText = snapshot.noticeText;
     this.noticeSub = snapshot.noticeSub;
 
+    this.ball.setKind(snapshot.ball.kind);
     this.ball.x = snapshot.ball.x;
     this.ball.y = snapshot.ball.y;
     this.ball.angle = snapshot.ball.angle;
+    this.bubble = snapshot.bubble
+      ? { x: snapshot.bubble.x, y: snapshot.bubble.y, kind: snapshot.bubble.kind, life: BUBBLE.life, bob: 0 }
+      : null;
 
     this.players[0].applyNetState(snapshot.players[0]);
     this.players[1].applyNetState(snapshot.players[1]);
@@ -154,6 +168,8 @@ export class Game {
     this.remaining = this.rules.timeLimit ?? 0;
     this.overtime = [0, 0];
     this.notice = 0;
+    this.bubble = null;
+    this.waitForBubble(6);
     this.kickoff();
   }
 
@@ -241,6 +257,7 @@ export class Game {
     const input2 = this.vsAI ? this.ai.think(dt, this.players[1], this.ball) : human2;
     this.simulate(dt, [human1, input2]);
     this.checkGoal();
+    this.updateBubble(dt);
   }
 
   private simulate(dt: number, inputs: [PlayerInput, PlayerInput]): void {
@@ -255,8 +272,8 @@ export class Game {
     if (b.justKicked) this.checkKickHit(b, a);
 
     this.ball.step(dt, [
-      { rect: a.rect, vx: a.vx, vy: a.vy, brake: a.kicking },
-      { rect: b.rect, vx: b.vx, vy: b.vy, brake: b.kicking },
+      { rect: a.rect, vx: a.vx, vy: a.vy, brake: a.kicking, onDizzy: () => this.dizzyByBall(a) },
+      { rect: b.rect, vx: b.vx, vy: b.vy, brake: b.kicking, onDizzy: () => this.dizzyByBall(b) },
     ]);
     this.settleBallSqueeze();
     this.clearBallOverlap();
@@ -264,6 +281,60 @@ export class Game {
     // Caerle encima de la cabeza pateando también marea.
     this.checkHeadDrop(a, b);
     this.checkHeadDrop(b, a);
+  }
+
+  /** Una pelota pesada le pegó sin que estuviera pateando: queda mareado. */
+  private dizzyByBall(target: Player): void {
+    if (target.isDizzy) return;
+    target.stun();
+  }
+
+  /**
+   * Burbujas: de vez en cuando aparece una flotando en el aire con otra
+   * pelota. Si la pelota la toca, se transforma en esa pelota especial.
+   */
+  private updateBubble(dt: number): void {
+    const bubble = this.bubble;
+
+    if (bubble) {
+      bubble.life -= dt;
+      bubble.bob += dt;
+
+      if (bubble.life <= 0) {
+        this.bubble = null;
+        this.waitForBubble();
+        return;
+      }
+
+      const dx = this.ball.x - bubble.x;
+      const dy = this.ball.y - bubble.y;
+      const reach = this.ball.radius + BUBBLE.radius;
+
+      if (dx * dx + dy * dy <= reach * reach) {
+        this.ball.setKind(bubble.kind);
+        this.bubble = null;
+        this.waitForBubble();
+      }
+      return;
+    }
+
+    this.bubbleWait -= dt;
+    if (this.bubbleWait <= 0) this.spawnBubble();
+  }
+
+  private spawnBubble(): void {
+    const kind = BUBBLE_KINDS[Math.floor(Math.random() * BUBBLE_KINDS.length)];
+    this.bubble = {
+      x: 150 + Math.random() * 500,
+      y: 90 + Math.random() * 130,
+      kind,
+      life: BUBBLE.life,
+      bob: 0,
+    };
+  }
+
+  private waitForBubble(base: number = BUBBLE.minWait): void {
+    this.bubbleWait = base + Math.random() * (BUBBLE.maxWait - base);
   }
 
   /**
@@ -505,6 +576,7 @@ export class Game {
     // La pelota va delante de todo, salvo cuando está dentro de un arco:
     // ahí se redibuja el arco encima para que quede detrás del poste.
     const goal = this.ballInsideGoal();
+    if (this.bubble) this.drawBubble();
     this.drawBall();
     if (goal) drawGoal(ctx, goal, this.sprites);
 
@@ -567,8 +639,18 @@ export class Game {
     if (odx * odx + ody * ody <= PLAYER.kickRadius * PLAYER.kickRadius) return;
 
     const { nx, ny } = aimDirection(dx, dy, player.facing);
-    const power = PLAYER.kickImpulse * player.character.stats.power;
-    const dots = aimPath(ball.x, ball.y, nx * power, ny * power, RULES.aimLength);
+    const def = BALL_KINDS[this.ball.kind];
+    const power = PLAYER.kickImpulse * player.character.stats.power * def.kick;
+    const dots = aimPath(
+      ball.x,
+      ball.y,
+      nx * power,
+      ny * power,
+      RULES.aimLength,
+      9,
+      def.gravity,
+      def.radius,
+    );
     const ctx = this.ctx;
 
     ctx.save();
@@ -605,13 +687,48 @@ export class Game {
     );
   }
 
+  /** Burbuja translúcida con la pelota especial que tiene adentro. */
+  private drawBubble(): void {
+    const bubble = this.bubble;
+    if (!bubble) return;
+
+    const ctx = this.ctx;
+    const def = BALL_KINDS[bubble.kind];
+    const y = bubble.y + Math.sin(bubble.bob * 2.2) * 3;
+    const r = BUBBLE.radius + def.radius * 0.35;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(0, bubble.life)) * 0.92;
+
+    ctx.beginPath();
+    ctx.arc(bubble.x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(210, 232, 255, 0.22)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(235, 244, 255, 0.8)';
+    ctx.stroke();
+
+    // Brillo de la burbuja.
+    ctx.beginPath();
+    ctx.arc(bubble.x - r * 0.35, y - r * 0.4, r * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.fill();
+
+    // La pelota que tiene adentro, del tamaño que va a quedar en el juego.
+    const size = def.radius * 2;
+    ctx.drawImage(this.sprites[def.sprite], bubble.x - size / 2, y - size / 2, size, size);
+
+    ctx.restore();
+  }
+
   private drawBall(): void {
     const ctx = this.ctx;
+    const sprite = this.sprites[BALL_KINDS[this.ball.kind].sprite];
     ctx.save();
     ctx.translate(this.ball.x, this.ball.y);
     ctx.rotate(this.ball.angle);
     ctx.drawImage(
-      this.sprites.pelota,
+      sprite,
       -this.ball.radius,
       -this.ball.radius,
       this.ball.radius * 2,

@@ -19,6 +19,13 @@ import joacoCavanaUrl from '../sprites/equipos/PLM/plm_joacocavana.png';
 import alfreUrl from '../sprites/equipos/PLM/plm_alfre.png';
 import bederUrl from '../sprites/equipos/PLM/plm_beder.png';
 import pelotaUrl from '../sprites/pelotas/pelota.png';
+import pelotaTenisUrl from '../sprites/pelotas/ASSET PACK/64x64/tennis.png';
+import pelotaBowlingUrl from '../sprites/pelotas/ASSET PACK/64x64/bowling.png';
+import pelotaBaseballUrl from '../sprites/pelotas/ASSET PACK/64x64/baseball.png';
+import pelotaBasquetUrl from '../sprites/pelotas/ASSET PACK/64x64/basketball.png';
+import pelotaGolfUrl from '../sprites/pelotas/ASSET PACK/64x64/golf.png';
+import pelotaVoleyUrl from '../sprites/pelotas/ASSET PACK/64x64/valleyball.png';
+import pelotaFutbolUrl from '../sprites/pelotas/ASSET PACK/64x64/football.png';
 import pastoLargoUrl from '../sprites/cancha/pasto_largo.png';
 import arcoUrl from '../sprites/cancha/arco2.0.png';
 import botinUrl from '../sprites/efectos/botin.png';
@@ -50,6 +57,14 @@ export interface Sprites {
   alfre: HTMLImageElement;
   beder: HTMLImageElement;
   pelota: HTMLImageElement;
+  /** Pelotas especiales de la burbuja (64 x 64). */
+  pelota_tenis: HTMLImageElement;
+  pelota_bowling: HTMLImageElement;
+  pelota_baseball: HTMLImageElement;
+  pelota_basquet: HTMLImageElement;
+  pelota_golf: HTMLImageElement;
+  pelota_voley: HTMLImageElement;
+  pelota_futbol: HTMLImageElement;
   pasto_largo: HTMLImageElement;
   arco: HTMLImageElement;
   /** Botín horizontal (24 x 12) que se ve mientras se aprieta patear. */
@@ -85,6 +100,13 @@ const SOURCES: Record<keyof Sprites, string> = {
   alfre: alfreUrl,
   beder: bederUrl,
   pelota: pelotaUrl,
+  pelota_tenis: pelotaTenisUrl,
+  pelota_bowling: pelotaBowlingUrl,
+  pelota_baseball: pelotaBaseballUrl,
+  pelota_basquet: pelotaBasquetUrl,
+  pelota_golf: pelotaGolfUrl,
+  pelota_voley: pelotaVoleyUrl,
+  pelota_futbol: pelotaFutbolUrl,
   pasto_largo: pastoLargoUrl,
   arco: arcoUrl,
   botin: botinUrl,

@@ -96,6 +96,20 @@ por `http://` en la red, usá el botón `⛶`.
   definición si terminan empatados (nada, gol de oro o tie-break).
 - Atajos: `R` reiniciar, `I` prender/apagar la IA. La pausa va con el botón PAUSA (en LAN pausa a los dos dispositivos) y no se pueden cambiar los personajes en medio del partido.
 
+## Pelotas especiales
+
+De vez en cuando aparece una **burbuja** flotando en el aire con otra pelota
+adentro. Si la pelota la toca, se transforma en esa pelota, con su tamaño y su
+peso (sale al saque siguiente):
+
+- **Tenis**: chica y pica mucho.
+- **Bowling**: grande y pesada: sale lenta al patearla, casi no rebota y **marea**
+  al rival si le pega de frente o desde arriba sin que esté apretando patear.
+- **Béisbol**: chica y pesada, también marea (pateando sólo la frena, no marea).
+- **Básquet**: grande y muy rebotadora.
+- **Golf**: la más chica y rápida de patear.
+- **Vóley**: rebota bastante y **Americano**: pesada y pica poco.
+
 ## Sprites
 
 Todos los personajes miden **40 x 50** y miran en 3/4 hacia la derecha.
@@ -107,7 +121,7 @@ sprites/equipos/CA/     ca_*.png, escudo_coscuarmy.png
 sprites/equipos/PLM/    plm_*.png, escudo_plm.png
 sprites/cancha/         pasto_largo.png, arco2.0.png
 sprites/efectos/        botin.png, mareado.png
-sprites/pelotas/        pelota.png
+sprites/pelotas/        pelota.png, ASSET PACK/64x64/ (pelotas especiales)
 sprites/template/       archivos .pdn de origen y scripts de export
 ```
 

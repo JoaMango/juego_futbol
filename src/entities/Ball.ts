@@ -1,3 +1,4 @@
+import { BALL_KINDS, DIZZY_IMPACT, type BallKind, type BallKindDef } from '../balls';
 import { BALL, GROUND_Y, WORLD } from '../config';
 import { clamp, closestPoint, type Rect } from '../core/math';
 import { FIELD } from '../field';
@@ -9,6 +10,8 @@ export interface BallObstacle {
   vy: number;
   /** Tiene el botón de patear apretado: la pelota frena en seco contra él. */
   brake: boolean;
+  /** Pelota pesada que le pegó de frente o desde arriba sin patear. */
+  onDizzy?: () => void;
 }
 
 /** Avance máximo por subpaso: con esto la pelota no atraviesa el travesaño. */
@@ -60,8 +63,10 @@ export function aimPath(
   vy: number,
   length: number,
   spacing = 9,
+  gravity: number = BALL.gravity,
+  radius: number = BALL.radius,
 ): { x: number; y: number }[] {
-  const r = BALL.radius;
+  const r = radius;
   const dt = 1 / 240;
   const points: { x: number; y: number }[] = [];
 
@@ -73,7 +78,7 @@ export function aimPath(
   let next = r + 4;
 
   for (let i = 0; i < 900 && flown <= next + length; i += 1) {
-    speedY += BALL.gravity * dt;
+    speedY += gravity * dt;
     speedX *= Math.exp(-BALL.airDrag * dt);
     flown += Math.hypot(speedX, speedY) * dt;
     px += speedX * dt;
@@ -104,7 +109,17 @@ export class Ball {
   vy = 0;
   /** Ángulo visual de giro (la pelota es simétrica). */
   angle = 0;
-  readonly radius = BALL.radius;
+  /** Qué pelota es: la normal o una especial que salió de la burbuja. */
+  kind: BallKind = 'normal';
+
+  /** Tamaño, peso y rebote de esta pelota. */
+  get def(): BallKindDef {
+    return BALL_KINDS[this.kind];
+  }
+
+  get radius(): number {
+    return this.def.radius;
+  }
 
   /** Sin choques con jugadores justo después de una patada. */
   private kickGrace = 0;
@@ -115,11 +130,39 @@ export class Ball {
     this.vx = 0;
     this.vy = 0;
     this.angle = 0;
+    this.kind = 'normal';
     this.kickGrace = 0;
   }
 
+  /**
+   * Se transforma en otra pelota al tocar la burbuja. Si es más grande se
+   * corre para no quedar metida en el piso ni en las paredes.
+   */
+  setKind(kind: BallKind): void {
+    if (kind === this.kind) return;
+    this.kind = kind;
+
+    const r = this.radius;
+    if (this.y + r > GROUND_Y) this.y = GROUND_Y - r;
+    this.x = clamp(this.x, r, WORLD.width - r);
+  }
+
+  /** Marea al rival si una pelota pesada le pega de frente o desde arriba. */
+  private maybeDizzy(
+    obstacle: BallObstacle,
+    nx: number,
+    ny: number,
+    incoming: number,
+  ): void {
+    if (!this.def.dizzy || obstacle.brake) return;
+    // De frente (rebota para el costado) o cayéndole desde arriba.
+    if (Math.abs(nx) < 0.55 && ny > -0.4) return;
+    if (incoming > -DIZZY_IMPACT) return;
+    obstacle.onDizzy?.();
+  }
+
   step(dt: number, obstacles: readonly BallObstacle[] = []): void {
-    this.vy += BALL.gravity * dt;
+    this.vy += this.def.gravity * dt;
     this.vx *= Math.exp(-BALL.airDrag * dt);
     if (this.kickGrace > 0) this.kickGrace = Math.max(0, this.kickGrace - dt);
 
@@ -138,7 +181,7 @@ export class Ball {
       // no los atraviesa. Si están pateando, la frenan en seco.
       if (this.kickGrace <= 0) {
         for (const obstacle of obstacles) {
-          this.resolvePlayer(obstacle.rect, obstacle.vx, obstacle.vy, obstacle.brake, sub);
+          this.resolvePlayer(obstacle, sub);
         }
       }
     }
@@ -164,7 +207,7 @@ export class Ball {
 
     if (this.y + r >= GROUND_Y) {
       this.y = GROUND_Y - r;
-      this.vy = this.vy > 60 ? -this.vy * BALL.groundRestitution : 0;
+      this.vy = this.vy > 60 ? -this.vy * this.def.bounce : 0;
       this.vx *= Math.exp(-BALL.groundFriction * dt);
     }
 
@@ -202,13 +245,8 @@ export class Ball {
    * - Con el botón suelto rebota apenas: se la empuja, nunca sale disparada.
    * Si un jugador le cae encima, sale para arriba pero flojo.
    */
-  resolvePlayer(
-    rect: Rect,
-    ownerVx: number,
-    ownerVy: number,
-    brake: boolean,
-    dt: number,
-  ): void {
+  resolvePlayer(obstacle: BallObstacle, dt: number): void {
+    const rect = obstacle.rect;
     const r = this.radius;
     const near = closestPoint(this.x, this.y, rect);
     const dx = this.x - near.x;
@@ -224,7 +262,7 @@ export class Ball {
     // contra el piso (o el centro quedó dentro del jugador), sale por el
     // costado más cercano.
     if (overlapsX && (dist < 0.001 || (onGround && dy > 0))) {
-      this.pushSideways(rect, ownerVx, ownerVy, brake);
+      this.pushSideways(obstacle);
       return;
     }
 
@@ -248,6 +286,11 @@ export class Ball {
       ny /= nlen;
     }
 
+    // Pelota pesada que le pega de frente o desde arriba mientras el jugador
+    // no está apretando patear: lo marea. Pateando sólo la frena, no lo marea.
+    const incoming = (this.vx - obstacle.vx) * nx + (this.vy - obstacle.vy) * ny;
+    this.maybeDizzy(obstacle, nx, ny, incoming);
+
     this.x += nx * (r - dist);
     this.y += ny * (r - dist);
 
@@ -259,14 +302,14 @@ export class Ball {
     }
 
     // Pateando: la deja clavada donde la tocó.
-    if (brake) {
+    if (obstacle.brake) {
       this.vx = 0;
       this.vy = 0;
       return;
     }
 
     // Suelto: devuelve sólo una parte de la velocidad que entraba.
-    const rel = (this.vx - ownerVx) * nx + (this.vy - ownerVy) * ny;
+    const rel = (this.vx - obstacle.vx) * nx + (this.vy - obstacle.vy) * ny;
     if (rel < 0) {
       this.vx -= (1 + BALL.playerRestitution) * rel * nx;
       this.vy -= (1 + BALL.playerRestitution) * rel * ny;
@@ -300,26 +343,28 @@ export class Ball {
   }
 
   /** Saca la pelota por el costado del jugador, sin hundirla en el piso. */
-  private pushSideways(rect: Rect, ownerVx: number, ownerVy: number, brake: boolean): void {
+  private pushSideways(obstacle: BallObstacle): void {
+    const rect = obstacle.rect;
     const r = this.radius;
     const side = this.x < rect.x + rect.w / 2 ? -1 : 1;
 
     this.x = side < 0 ? rect.x - r : rect.x + rect.w + r;
 
     // Pateando: la pelota queda quieta al costado, sin rebotar.
-    if (brake) {
+    if (obstacle.brake) {
       this.vx = 0;
       this.vy = 0;
       return;
     }
 
     // Rebote suave: se lleva una parte chica de la velocidad del jugador.
-    const rel = (this.vx - ownerVx) * side;
+    const rel = (this.vx - obstacle.vx) * side;
+    this.maybeDizzy(obstacle, side, 0, rel);
     if (rel < 0) this.vx -= (1 + BALL.playerRestitution) * rel * side;
     this.vx = clamp(this.vx, -BALL.pushSpeed, BALL.pushSpeed);
 
     // Si el jugador le cae encima, salta para arriba, pero flojo.
-    if (ownerVy > 120) this.vy = -Math.min(ownerVy * 0.35, BALL.popMax);
+    if (obstacle.vy > 120) this.vy = -Math.min(obstacle.vy * 0.35, BALL.popMax);
   }
 
   /** Rebote de la pelota (círculo) contra un rectángulo sólido. */
@@ -374,12 +419,16 @@ export class Ball {
     this.vy -= (1 + restitution) * normalSpeed * ny;
   }
 
-  /** Patada: la pelota sale desde `foot` con la fuerza y dirección del golpe. */
+  /**
+   * Patada: la pelota sale desde `foot` con la fuerza y dirección del golpe.
+   * Las pesadas salen más lentas: `def.kick` les baja la fuerza.
+   */
   kick(footX: number, footY: number, power: number, facing: 1 | -1): void {
     const { nx, ny } = aimDirection(this.x - footX, this.y - footY, facing);
+    const impulse = power * this.def.kick;
 
-    this.vx = nx * power;
-    this.vy = ny * power;
+    this.vx = nx * impulse;
+    this.vy = ny * impulse;
     this.kickGrace = BALL.kickGrace;
   }
 }

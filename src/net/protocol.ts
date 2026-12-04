@@ -1,3 +1,4 @@
+import type { BallKind } from '../balls';
 import type { MatchOutcome, MatchRules } from '../match';
 import type { PlayerInput } from '../input/InputManager';
 
@@ -37,7 +38,9 @@ export interface GameSnapshot {
   notice: number;
   noticeText: string;
   noticeSub: string;
-  ball: { x: number; y: number; angle: number };
+  ball: { x: number; y: number; angle: number; kind: BallKind };
+  /** Burbuja con una pelota especial, si hay una en el aire. */
+  bubble: { x: number; y: number; kind: BallKind } | null;
   players: [PlayerNetState, PlayerNetState];
 }
 
