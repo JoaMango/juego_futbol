@@ -9,6 +9,11 @@ un amigo en la misma red (LAN) desde otro celu o compu.
 - [Bun](https://bun.sh) (probado con 1.4). No hace falta instalar Node.
 - Nada más: los sprites están dentro del repo.
 
+Si abrís el proyecto desde Freebuff, ya viene con su propio Bun: alcanza con usar
+la terminal de Freebuff y no hay que instalar nada. Si lo abrís desde el `cmd` de
+Windows y `bun` no aparece, **doble click en `lan.cmd`** (o `lan.cmd` en esta
+carpeta), que busca el Bun que trae Freebuff.
+
 ```bash
 bun install
 bun run dev      # http://127.0.0.1:5173
@@ -18,13 +23,9 @@ bun run dev      # http://127.0.0.1:5173
 
 Los dos dispositivos tienen que estar en la **misma red Wi-Fi**.
 
-1. En la compu, dentro de la carpeta del proyecto:
-
-   ```bash
-   bun run lan
-   ```
-
-   Compila el juego y levanta el servidor de salas en el puerto `8787`.
+1. En la compu, dentro de la carpeta del proyecto, corré `bun run lan` (o doble
+   click en `lan.cmd` si estás en el `cmd` de Windows). Compila el juego y levanta
+   el servidor de salas en el puerto `8787`.
 
 2. El comando imprime dos direcciones. La que sirve para el celu es la de la red
    Wi-Fi, por ejemplo:
