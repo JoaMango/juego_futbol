@@ -1,0 +1,951 @@
+:root {
+  color-scheme: dark;
+  --ink: #eaf0ff;
+  --panel: rgba(10, 16, 30, 0.66);
+  --edge: rgba(234, 240, 255, 0.22);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #070a12;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+#stage {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+#game {
+  display: block;
+  image-rendering: pixelated;
+  border-radius: 6px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  touch-action: none;
+}
+
+#panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+#panel button {
+  font: 600 11px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+#panel button:hover {
+  background: rgba(32, 46, 78, 0.9);
+}
+
+#legend {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 12px;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: rgba(234, 240, 255, 0.75);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+}
+
+#legend b {
+  color: #ffe066;
+}
+
+#menu {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: auto;
+  background: radial-gradient(circle at 50% 30%, rgba(22, 36, 66, 0.96), rgba(5, 8, 15, 0.97));
+}
+
+#menu[hidden] {
+  display: none;
+}
+
+body:not(.is-playing) #panel,
+body:not(.is-playing) #legend,
+body:not(.is-playing) #touch {
+  display: none;
+}
+
+#menu .menu-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(560px, 94vw);
+  padding: 20px;
+  background: rgba(12, 19, 35, 0.96);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+}
+
+#menu h1 {
+  margin: 0;
+  font: 800 26px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+#menu .hint {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  color: rgba(234, 240, 255, 0.6);
+}
+
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mode {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+  padding: 15px 16px;
+  text-align: left;
+  color: var(--ink);
+  background: rgba(26, 39, 68, 0.9);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.mode strong {
+  font: 800 16px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.1em;
+}
+
+.mode small {
+  font-size: 11px;
+  color: rgba(234, 240, 255, 0.6);
+}
+
+.mode:hover {
+  background: rgba(40, 58, 96, 0.95);
+  border-color: rgba(255, 224, 102, 0.55);
+}
+
+/* Selector de personajes: tarjeta clara sobre el partido congelado. */
+#select {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: auto;
+  background: radial-gradient(circle at 50% 25%, rgba(22, 36, 66, 0.94), rgba(4, 7, 14, 0.95));
+}
+
+#select[hidden] {
+  display: none;
+}
+
+.select-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(620px, 96vw);
+  max-height: 96%;
+  overflow: auto;
+  padding: 16px;
+  color: #1b2436;
+  background: #f3f6fd;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.select-head h2 {
+  margin: 0;
+  font: 800 15px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+.select-head .hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: #5a6980;
+}
+
+.select-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.flags {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 38px;
+  padding: 0;
+  background: #eef2f6;
+  border: 2px solid rgba(27, 36, 54, 0.18);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+}
+
+.flag img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+.flag.is-on {
+  border-color: #f2b705;
+  box-shadow: 0 0 0 2px rgba(242, 183, 5, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+
+.pick-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pick-name {
+  margin: 0;
+  font: 800 20px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.pick-team {
+  margin: 0;
+  font: 700 10px/1.4 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--team, #e0524d);
+}
+
+.pick-chars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pick-char {
+  display: flex;
+  padding: 3px;
+  background: rgba(27, 36, 54, 0.06);
+  border: 2px solid rgba(27, 36, 54, 0.14);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.pick-char.is-on {
+  background: rgba(242, 183, 5, 0.16);
+  border-color: #f2b705;
+}
+
+.pick-char img {
+  width: 40px;
+  height: 50px;
+  image-rendering: pixelated;
+}
+
+.pick-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pick-stats .stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 9px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: rgba(27, 36, 54, 0.55);
+}
+
+.pick-stats .stat span {
+  width: 40px;
+}
+
+.pick-stats .stat b {
+  flex: 1;
+  height: 7px;
+  overflow: hidden;
+  background: rgba(27, 36, 54, 0.12);
+  border-radius: 999px;
+}
+
+.pick-stats .stat b::after {
+  content: '';
+  display: block;
+  width: var(--fill, 50%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f7c948, #e8a21a);
+}
+
+.pick-field {
+  display: flex;
+  gap: 46px;
+  align-items: flex-end;
+  justify-content: center;
+  height: 88px;
+  padding-bottom: 4px;
+  background-color: #2c5a2f;
+  background-repeat: no-repeat, repeat-x;
+  background-size: 100% 100%, auto 28px;
+  background-position: center, bottom;
+  border-radius: 10px;
+}
+
+.pick-player {
+  position: relative;
+  padding: 0;
+  line-height: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.pick-player .tag {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  font: 800 8px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: #6a778c;
+  background: rgba(243, 246, 253, 0.85);
+  border-radius: 999px;
+}
+
+.pick-player.is-active .tag {
+  color: #1b2436;
+  background: #ffd968;
+}
+
+.pick-player img {
+  width: 40px;
+  height: 50px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+}
+
+.pick-player.is-right img {
+  transform: scaleX(-1);
+}
+
+.pick-player.is-active img {
+  filter: drop-shadow(0 0 6px rgba(255, 217, 104, 0.85));
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  background: rgba(27, 36, 54, 0.05);
+  border-radius: 10px;
+}
+
+.rule-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rule-label {
+  width: 58px;
+  font: 800 9px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  color: #5a6980;
+}
+
+.rule-opts {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rule-chip {
+  padding: 6px 10px;
+  font: 700 9px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  color: #2a3852;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(27, 36, 54, 0.16);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.rule-chip.is-on {
+  color: #1b2436;
+  background: #ffd968;
+  border-color: #e8a21a;
+}
+
+.rule-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.select-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#btn-select-back {
+  padding: 10px 14px;
+  font: 700 11px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  color: #2a3852;
+  background: rgba(27, 36, 54, 0.07);
+  border: 1px solid rgba(27, 36, 54, 0.16);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+#btn-select-back:hover {
+  background: rgba(27, 36, 54, 0.12);
+}
+
+#btn-play {
+  margin-left: auto;
+  padding: 12px 26px;
+  font: 800 13px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: #1b2436;
+  background: linear-gradient(180deg, #ffd968, #f2b705);
+  border: 1px solid #e8a21a;
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #c78a08;
+  cursor: pointer;
+}
+
+#btn-play:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #c78a08;
+}
+
+.roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.char {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: rgba(20, 30, 52, 0.85);
+  border: 1px solid var(--edge);
+  border-left: 4px solid var(--team);
+  border-radius: 10px;
+}
+
+.char.is-picked {
+  background: rgba(32, 48, 82, 0.95);
+  box-shadow: 0 0 0 2px var(--team) inset;
+}
+
+.char strong {
+  font: 700 15px/1 "Trebuchet MS", system-ui, sans-serif;
+}
+
+.char .portrait {
+  align-self: center;
+  width: 60px;
+  height: 75px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+
+.char small {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--team);
+  text-transform: uppercase;
+}
+
+.char .stats {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.char .stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 8px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: rgba(234, 240, 255, 0.5);
+}
+
+.char .stat span {
+  width: 36px;
+}
+
+.char .stat b {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(234, 240, 255, 0.14);
+  overflow: hidden;
+}
+
+.char .stat b::after {
+  content: '';
+  display: block;
+  width: var(--fill, 50%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--team);
+}
+
+.char .picks {
+  display: flex;
+  gap: 6px;
+}
+
+.char .picks button {
+  flex: 1;
+  padding: 6px 0;
+  font: 700 11px/1 "Trebuchet MS", system-ui, sans-serif;
+  color: var(--ink);
+  background: rgba(30, 44, 74, 0.85);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.char .picks button.is-on {
+  color: #141c2e;
+  background: rgba(255, 224, 102, 0.85);
+  border-color: rgba(255, 224, 102, 0.95);
+}
+
+#btn-start {
+  padding: 12px;
+  font: 700 14px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  color: #141c2e;
+  background: rgba(255, 224, 102, 0.92);
+  border: 1px solid rgba(255, 224, 102, 1);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+#btn-start:hover {
+  background: rgba(255, 233, 140, 1);
+}
+
+#pause,
+#fulltime {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 8, 16, 0.7);
+}
+
+#fulltime {
+  z-index: 7;
+}
+
+#pause[hidden],
+#fulltime[hidden] {
+  display: none;
+}
+
+#pause .card,
+#fulltime .card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(620px, 94vw);
+  max-height: 92%;
+  overflow: auto;
+  padding: 18px;
+  background: rgba(12, 19, 35, 0.96);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+}
+
+#pause h2,
+#fulltime h2 {
+  margin: 0 0 4px;
+  font: 700 16px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+
+#fulltime h2 {
+  font-size: 22px;
+  letter-spacing: 0.12em;
+}
+
+#pause button,
+#fulltime button {
+  padding: 10px 12px;
+  font: 700 12px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: rgba(30, 44, 74, 0.9);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#pause button:hover,
+#fulltime button:hover {
+  background: rgba(44, 62, 100, 0.95);
+}
+
+#pause .hint,
+#fulltime .hint {
+  margin: 0;
+  font-size: 11px;
+  text-align: center;
+  color: rgba(234, 240, 255, 0.6);
+}
+
+#pause .roster {
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+}
+
+#pause .roster .char {
+  padding: 7px;
+  gap: 4px;
+}
+
+#pause .roster .portrait {
+  width: 40px;
+  height: 50px;
+}
+
+#menu .toggle {
+  align-self: center;
+  padding: 9px 16px;
+  font: 700 12px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: rgba(30, 44, 74, 0.9);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#menu .toggle:hover {
+  background: rgba(44, 62, 100, 0.95);
+}
+
+#touch {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+
+body.is-touch #touch {
+  display: block;
+}
+
+body.is-touch #legend {
+  display: none;
+}
+
+.pad {
+  position: absolute;
+  bottom: 4%;
+  display: flex;
+  gap: 8px;
+}
+
+/* J1: movimiento a la izquierda, salto y patada a la derecha. */
+.pad[data-pad="0"].pad-move {
+  left: 2%;
+}
+
+.pad[data-pad="0"].pad-actions {
+  right: 2%;
+}
+
+/* J2 (sólo sin IA): sus controles quedan en la fila de arriba. */
+.pad[data-pad="1"].pad-move {
+  right: 2%;
+  bottom: 26%;
+}
+
+.pad[data-pad="1"].pad-actions {
+  left: 2%;
+  bottom: 26%;
+}
+
+body.vs-ai .pad[data-pad="1"] {
+  display: none;
+}
+
+.pad button {
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  font: 700 12px/1 "Trebuchet MS", system-ui, sans-serif;
+  color: #f4f7ff;
+  background: rgba(18, 28, 50, 0.55);
+  border: 2px solid rgba(244, 247, 255, 0.35);
+  border-radius: 16px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pad-actions button {
+  border-radius: 50%;
+}
+
+.pad button.is-pressed {
+  color: #141c2e;
+  background: rgba(255, 224, 102, 0.6);
+  border-color: rgba(255, 224, 102, 0.95);
+}
+
+/* ---- Partida en LAN ---------------------------------------------------- */
+#lan {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: auto;
+  background: radial-gradient(circle at 50% 30%, rgba(22, 36, 66, 0.96), rgba(4, 7, 14, 0.97));
+}
+
+#lan[hidden] {
+  display: none;
+}
+
+.lan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 92vw);
+  padding: 18px;
+  background: rgba(12, 19, 35, 0.96);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.lan-card h2 {
+  margin: 0;
+  font: 800 16px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+
+.lan-card .hint {
+  margin: 0;
+  font-size: 11px;
+  text-align: center;
+  color: rgba(234, 240, 255, 0.6);
+}
+
+.lan-card .hint.is-error {
+  color: #ff9b8a;
+}
+
+.lan-card button {
+  padding: 12px;
+  font: 700 12px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: rgba(30, 44, 74, 0.9);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.lan-card button:hover {
+  background: rgba(44, 62, 100, 0.95);
+}
+
+#btn-lan-start {
+  color: #141c2e;
+  background: rgba(255, 224, 102, 0.92);
+  border-color: rgba(255, 224, 102, 1);
+}
+
+.lan-code {
+  margin: 0;
+  font: 800 34px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  text-align: center;
+  color: #ffd968;
+}
+
+.lan-join {
+  display: flex;
+  gap: 8px;
+}
+
+#lan-code-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font: 800 16px/1 "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: rgba(30, 44, 74, 0.9);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}
+
+#lan-code-input::placeholder {
+  letter-spacing: 0.08em;
+  color: rgba(234, 240, 255, 0.35);
+}
+
+/* El invitado maneja al jugador de la derecha: sus botones van abajo. */
+body.is-net-guest .pad[data-pad="0"] {
+  display: none;
+}
+
+body.is-net-guest .pad[data-pad="1"].pad-move {
+  left: 2%;
+  right: auto;
+  bottom: calc(4% + env(safe-area-inset-bottom, 0px));
+}
+
+body.is-net-guest .pad[data-pad="1"].pad-actions {
+  left: auto;
+  right: 2%;
+  bottom: calc(4% + env(safe-area-inset-bottom, 0px));
+}
+
+/* El anfitrión no necesita los botones del que juega en otro lado. */
+body.is-net-host .pad[data-pad="1"] {
+  display: none;
+}
+
+body.is-net-guest #panel [data-ai],
+body.is-net-guest #btn-pause-restart,
+body.is-net-guest #btn-ft-again {
+  display: none;
+}
+
+#fulltime.is-net-over #btn-ft-again,
+#fulltime.is-net-over #btn-ft-select {
+  display: none;
+}
+
+/* ---- Celular ----------------------------------------------------------- */
+.pad {
+  bottom: calc(4% + env(safe-area-inset-bottom, 0px));
+}
+
+.pad[data-pad="1"].pad-move,
+.pad[data-pad="1"].pad-actions {
+  bottom: calc(26% + env(safe-area-inset-bottom, 0px));
+}
+
+@media (pointer: coarse) {
+  .pad button {
+    width: 68px;
+    height: 68px;
+    font-size: 13px;
+  }
+
+  .pad-actions button {
+    border-radius: 50%;
+  }
+}
+
+#rotate {
+  display: none;
+}
+
+/* En vertical la cancha queda muy chica: se pide girar el teléfono. */
+@media (orientation: portrait) {
+  body.is-touch.is-playing #rotate {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    font: 800 15px/1.5 "Trebuchet MS", system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    background: rgba(4, 7, 14, 0.94);
+  }
+}

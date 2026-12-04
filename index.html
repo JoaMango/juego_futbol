@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#070a12" />
+    <title>Fútbol 1v1 — Prototipo</title>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="game" width="800" height="450"></canvas>
+
+      <div id="panel">
+        <button id="btn-ai" type="button" data-ai>IA: SÍ</button>
+        <button id="btn-pause" type="button">PAUSA</button>
+        <button id="btn-restart" type="button">REINICIAR</button>
+      </div>
+
+      <p id="legend">
+        <b>J1</b> A / D · W salto · F patada &nbsp;&nbsp;<b>J2</b> ← / → · ↑ salto · ↓ patada
+        &nbsp;&nbsp;<b>I</b> IA · <b>P</b> pausa · <b>R</b> reiniciar
+      </p>
+
+      <div id="touch">
+        <div class="pad pad-move" data-pad="0">
+          <button type="button" data-p="0" data-a="left">◀</button>
+          <button type="button" data-p="0" data-a="right">▶</button>
+        </div>
+        <div class="pad pad-actions" data-pad="0">
+          <button type="button" data-p="0" data-a="jump">SALTO</button>
+          <button type="button" data-p="0" data-a="kick">PATEAR</button>
+        </div>
+
+        <div class="pad pad-move" data-pad="1">
+          <button type="button" data-p="1" data-a="left">◀</button>
+          <button type="button" data-p="1" data-a="right">▶</button>
+        </div>
+        <div class="pad pad-actions" data-pad="1">
+          <button type="button" data-p="1" data-a="jump">SALTO</button>
+          <button type="button" data-p="1" data-a="kick">PATEAR</button>
+        </div>
+      </div>
+
+      <div id="menu">
+        <div class="card menu-card">
+          <h1>FÚTBOL 1v1</h1>
+          <p class="hint">Elegí cómo jugar</p>
+          <div class="modes">
+            <button id="btn-mode-1v1" class="mode" type="button">
+              <strong>1 VS 1</strong>
+              <small>Dos jugadores en el mismo teclado</small>
+            </button>
+            <button id="btn-mode-ai" class="mode" type="button">
+              <strong>CONTRA LA IA</strong>
+              <small>La computadora maneja a J2</small>
+            </button>
+            <button id="btn-mode-lan" class="mode" type="button">
+              <strong>EN LAN</strong>
+              <small>Un amigo desde otro celu o compu</small>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="select" hidden>
+        <div class="select-card">
+          <div class="select-head">
+            <h2>SELECCIONÁ TU JUGADOR</h2>
+            <p class="hint" id="select-hint"></p>
+          </div>
+
+          <div class="select-body">
+            <div id="flags" class="flags"></div>
+            <div class="pick-info">
+              <h3 id="pick-name" class="pick-name">Davo</h3>
+              <p id="pick-team" class="pick-team">Equipo Rojo</p>
+              <div id="pick-chars" class="pick-chars"></div>
+              <div id="pick-stats" class="pick-stats"></div>
+            </div>
+          </div>
+
+          <div id="pick-field" class="pick-field"></div>
+
+          <div class="rules">
+            <div class="rule-row">
+              <span class="rule-label">TIEMPO</span>
+              <div class="rule-opts" id="rule-time"></div>
+            </div>
+            <div class="rule-row">
+              <span class="rule-label">GOLES</span>
+              <div class="rule-opts" id="rule-goals"></div>
+            </div>
+            <div class="rule-row">
+              <span class="rule-label">EMPATE</span>
+              <div class="rule-opts" id="rule-tie"></div>
+            </div>
+          </div>
+
+          <div class="select-foot">
+            <button id="btn-select-back" type="button">ATRÁS</button>
+            <button id="btn-play" type="button">JUGAR ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="lan" hidden>
+        <div class="card lan-card">
+          <h2>JUGAR EN LAN</h2>
+          <p class="hint">Los dos dispositivos tienen que estar en la misma red Wi-Fi.</p>
+
+          <button id="btn-lan-host" type="button">CREAR SALA</button>
+          <p id="lan-code" class="lan-code" hidden></p>
+
+          <div class="lan-join">
+            <input
+              id="lan-code-input"
+              type="text"
+              maxlength="4"
+              placeholder="CÓDIGO"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+            <button id="btn-lan-join" type="button">UNIRSE</button>
+          </div>
+
+          <p id="lan-status" class="hint"></p>
+          <button id="btn-lan-start" type="button" hidden>ELEGIR JUGADORES</button>
+          <button id="btn-lan-back" type="button">VOLVER</button>
+        </div>
+      </div>
+
+      <div id="rotate" aria-hidden="true">
+        <span>Girá el teléfono para jugar</span>
+      </div>
+
+      <div id="fulltime" hidden>
+        <div class="card">
+          <h2 id="ft-title">FIN DEL PARTIDO</h2>
+          <p class="hint" id="ft-detail"></p>
+          <button id="btn-ft-again" type="button">REVANCHA</button>
+          <button id="btn-ft-select" type="button">CAMBIAR JUGADORES</button>
+          <button id="btn-ft-menu" type="button">SALIR AL MENÚ</button>
+        </div>
+      </div>
+
+      <div id="pause" hidden>
+        <div class="card">
+          <h2>PAUSA</h2>
+          <p class="hint">Cambiá jugadores o equipo</p>
+          <div id="pause-roster" class="roster"></div>
+          <button id="btn-resume" type="button">SEGUIR</button>
+          <button type="button" data-ai>IA: SÍ</button>
+          <button id="btn-pause-restart" type="button">REINICIAR</button>
+          <button id="btn-pause-menu" type="button">SALIR AL MENÚ</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
