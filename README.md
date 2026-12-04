@@ -94,7 +94,7 @@ por `http://` en la red, usá el botón `⛶`.
 - **EN LAN**: un amigo desde otro dispositivo.
 - **Reglas** del partido: reloj (sin límite, 3, 5 o 10 minutos), tope de goles, y
   definición si terminan empatados (nada, gol de oro o tie-break).
-- Atajos: `P` pausa, `R` reiniciar, `I` prender/apagar la IA.
+- Atajos: `R` reiniciar, `I` prender/apagar la IA. La pausa va con el botón PAUSA (en LAN pausa a los dos dispositivos) y no se pueden cambiar los personajes en medio del partido.
 
 ## Sprites
 

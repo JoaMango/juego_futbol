@@ -55,5 +55,7 @@ export type NetMessage =
   /** Arranca el partido: personajes elegidos y reglas. */
   | { t: 'start'; characters: [string, string]; rules: MatchRules }
   | { t: 'input'; input: PlayerInput }
+  /** Pausa o reanuda el partido: los dos dispositivos ven lo mismo. */
+  | { t: 'pause'; paused: boolean }
   | { t: 'snap'; snap: GameSnapshot }
   | { t: 'end'; outcome: MatchOutcome };

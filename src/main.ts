@@ -98,7 +98,6 @@ async function boot(): Promise<void> {
   const pickChars = byId('#pick-chars');
   const pickStats = byId('#pick-stats');
   const pickField = byId('#pick-field');
-  const pauseRoster = byId('#pause-roster');
   const pausePanel = byId('#pause');
   const ruleTime = byId('#rule-time');
   const ruleGoals = byId('#rule-goals');
@@ -126,60 +125,6 @@ async function boot(): Promise<void> {
 
   const teamCharacters = (team: TeamId): CharacterDef[] =>
     CHARACTERS.filter((character) => character.team === team);
-
-  const renderRoster = (): void => {
-    if (!pauseRoster) return;
-
-    pauseRoster.replaceChildren(
-      ...CHARACTERS.map((character) => {
-        const team = TEAMS[character.team];
-
-        const card = document.createElement('div');
-        card.className = 'char';
-        card.style.setProperty('--team', team.color);
-        if (pick[0] === character || pick[1] === character) card.classList.add('is-picked');
-
-        // En el roster se ve el personaje, tal cual su sprite.
-        const portrait = document.createElement('img');
-        portrait.className = 'portrait';
-        portrait.src = sprites[character.sprite].src;
-        portrait.alt = character.name;
-        portrait.draggable = false;
-
-        const name = document.createElement('strong');
-        name.textContent = character.name;
-
-        const squad = document.createElement('small');
-        squad.textContent = team.name;
-
-        const stats = document.createElement('div');
-        stats.className = 'stats';
-        stats.append(...buildStatRows(character));
-
-        const picks = document.createElement('div');
-        picks.className = 'picks';
-
-        ([0, 1] as const).forEach((index) => {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.textContent = index === 0 ? 'J1' : 'J2';
-          button.classList.toggle('is-on', pick[index] === character);
-          button.addEventListener('click', () => {
-            pick[index] = character;
-            renderRoster();
-            // En la pausa el cambio se aplica enseguida, sin salir del partido.
-            if (game) game.swapCharacters(pick);
-            if (!select || select.hidden) return;
-            renderSelect();
-          });
-          picks.append(button);
-        });
-
-        card.append(portrait, name, squad, stats, picks);
-        return card;
-      }),
-    );
-  };
 
   /** Selector de personajes: banderas, panel de stats y los dos en la cancha. */
   const renderSelect = (): void => {
@@ -352,7 +297,8 @@ async function boot(): Promise<void> {
     document.body.classList.toggle('vs-ai', on);
   };
 
-  const setPaused = (value: boolean): void => {
+  /** Pausa el partido: en LAN los dos dispositivos se pausan juntos. */
+  const setPaused = (value: boolean, fromNet = false): void => {
     if (!game) return;
     paused = value;
     game.setPaused(paused);
@@ -360,7 +306,7 @@ async function boot(): Promise<void> {
     else music.resume();
     document.body.classList.toggle('is-paused', paused);
     if (pausePanel) pausePanel.hidden = !paused;
-    if (paused) renderRoster();
+    if (!fromNet && netRole !== null && net.connected) net.send({ t: 'pause', paused });
   };
 
   const toggleAI = (): void => {
@@ -578,6 +524,10 @@ async function boot(): Promise<void> {
         remoteInput.set(message.input);
         break;
 
+      case 'pause':
+        setPaused(message.paused, true);
+        break;
+
       case 'snap':
         game?.applySnapshot(message.snap);
         break;
@@ -743,7 +693,7 @@ async function boot(): Promise<void> {
 
     if (event.code === 'KeyR') restart();
     if (event.code === 'KeyI') toggleAI();
-    if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!paused);
+    // Sin atajo de pausa: se usa el botón PAUSA (en LAN pausa a los dos).
   });
 
   // ---- Pantalla completa ---------------------------------------------------
@@ -787,7 +737,6 @@ async function boot(): Promise<void> {
   window.addEventListener('resize', fitCanvas);
   window.visualViewport?.addEventListener('resize', fitCanvas);
 
-  renderRoster();
   renderRules();
   syncAI();
   fitCanvas();

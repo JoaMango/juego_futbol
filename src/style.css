@@ -665,26 +665,11 @@ body:not(.is-playing) #touch {
   background: rgba(44, 62, 100, 0.95);
 }
 
-#pause .hint,
 #fulltime .hint {
   margin: 0;
   font-size: 11px;
   text-align: center;
   color: rgba(234, 240, 255, 0.6);
-}
-
-#pause .roster {
-  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-}
-
-#pause .roster .char {
-  padding: 7px;
-  gap: 4px;
-}
-
-#pause .roster .portrait {
-  width: 40px;
-  height: 50px;
 }
 
 #menu .toggle {
@@ -707,6 +692,9 @@ body:not(.is-playing) #touch {
   position: absolute;
   inset: 0;
   display: none;
+  /* La capa de toques no tapa el panel: sólo los pads reciben el dedo
+     (si no, PAUSA, REINICIAR y ⛶ no contestan en el celular). */
+  pointer-events: none;
 }
 
 body.is-touch #touch {
@@ -751,6 +739,7 @@ body.vs-ai .pad[data-pad="1"] {
 .pad button {
   width: 62px;
   height: 62px;
+  pointer-events: auto;
   padding: 0;
   font: 700 12px/1 "Trebuchet MS", system-ui, sans-serif;
   color: #f4f7ff;
@@ -925,6 +914,12 @@ body.is-net-guest #btn-ft-again {
 
   .pad-actions button {
     border-radius: 50%;
+  }
+
+  /* En el celular el panel se toca con el dedo: botones más grandes. */
+  #panel button {
+    padding: 11px 13px;
+    font-size: 12px;
   }
 }
 
