@@ -649,6 +649,8 @@ async function boot(): Promise<void> {
     fitCanvas();
     if (fulltime) fulltime.classList.remove('is-net-over');
     sendNetStart();
+    // En el celular el toque en JUGAR ya es gesto: entra a pantalla completa.
+    if (touchCapable) enterFullscreen();
   };
 
   byId<HTMLButtonElement>('#btn-mode-1v1')?.addEventListener('click', () => openSelect(false));
@@ -743,6 +745,44 @@ async function boot(): Promise<void> {
     if (event.code === 'KeyI') toggleAI();
     if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!paused);
   });
+
+  // ---- Pantalla completa ---------------------------------------------------
+  // Chrome y Brave de Android esconden su barra con esta API; en el iPhone
+  // Safari no existe y el botón ni se muestra.
+  const fullscreenBtn = byId<HTMLButtonElement>('#btn-fullscreen');
+  const canFullscreen = document.fullscreenEnabled;
+
+  const syncFullscreen = (): void => {
+    const on = document.fullscreenElement !== null;
+    if (fullscreenBtn) {
+      fullscreenBtn.textContent = on ? '⛶ SALIR' : '⛶';
+      fullscreenBtn.title = on ? 'Salir de pantalla completa' : 'Pantalla completa';
+    }
+    fitCanvas();
+  };
+
+  const enterFullscreen = (): void => {
+    if (document.fullscreenElement || !canFullscreen) return;
+    void document.documentElement.requestFullscreen().catch(() => {});
+  };
+
+  if (fullscreenBtn) {
+    if (!canFullscreen) fullscreenBtn.hidden = true;
+    fullscreenBtn.addEventListener('click', () => {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen();
+        return;
+      }
+      enterFullscreen();
+    });
+  }
+  document.addEventListener('fullscreenchange', syncFullscreen);
+
+  // Con https (o localhost) el celu puede instalar el juego sin barra; por
+  // http en la red no, ahí queda el botón ⛶.
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    void navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 
   window.addEventListener('resize', fitCanvas);
   window.visualViewport?.addEventListener('resize', fitCanvas);

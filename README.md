@@ -70,6 +70,22 @@ invitado con el de la derecha. En el celular los botones (`◀ ▶`, `SALTO`,
 - Para jugar con alguien que no está en tu red habría que abrir el puerto `8787`
   en el router o usar un túnel; el proyecto está pensado para LAN.
 
+## Pantalla completa en el celular
+
+La barra del navegador no se puede esconder en una pestaña normal; hay dos formas
+que sí:
+
+- **Botón `⛶`** arriba a la izquierda, al lado de PAUSA: entra a pantalla
+  completa (el mismo botón, ahora `⛶ SALIR`, te saca). Al tocar **JUGAR** en el
+  celular ya entra solo. Anda en Chrome y Brave de Android; en el iPhone Safari
+  esa API no existe y el botón no aparece.
+- **Agregarlo a la pantalla de inicio**: en Chrome o Brave, menú `⋮` →
+  "Añadir a pantalla de inicio"; en iPhone Safari, Compartir → "Añadir a pantalla
+  de inicio". Ahí se abre sin nada del navegador.
+
+Para que el navegador lo ofrezca como app hace falta `https`; si estás jugando
+por `http://` en la red, usá el botón `⛶`.
+
 ## Modos
 
 - **1 VS 1**: dos jugadores en el mismo teclado. J1 `A`/`D`, `W` salto, `F`

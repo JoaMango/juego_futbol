@@ -59,7 +59,10 @@ async function serveStatic(pathname: string): Promise<Response> {
 
   const file = Bun.file(target);
   if (await file.exists()) {
-    return new Response(file, { headers: { 'cache-control': 'no-cache' } });
+    const headers: Record<string, string> = { 'cache-control': 'no-cache' };
+    // Chrome necesita este tipo para ofrecer "instalar el juego" en el celu.
+    if (target.endsWith('.webmanifest')) headers['content-type'] = 'application/manifest+json';
+    return new Response(file, { headers });
   }
 
   // Ruta desconocida: es una navegación dentro del juego.
