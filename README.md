@@ -23,6 +23,12 @@ bun run dev      # http://127.0.0.1:5173
 
 Los dos dispositivos tienen que estar en la **misma red Wi-Fi**.
 
+Sólo el que hace de **servidor** necesita Bun. El celu o la compu que sólo
+juega no instala nada: abre la dirección en el navegador. Si el servidor es una
+compu sin Freebuff, instalá Bun una vez con
+`powershell -c "irm bun.sh/install.ps1 | iex"`, cerrá y volvé a abrir la
+terminal, y después `bun install` y `bun run lan`.
+
 1. En la compu, dentro de la carpeta del proyecto, corré `bun run lan` (o doble
    click en `lan.cmd` si estás en el `cmd` de Windows). Compila el juego y levanta
    el servidor de salas en el puerto `8787`.
