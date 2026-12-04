@@ -1,0 +1,120 @@
+# Fútbol 1v1
+
+Juego 2D de fútbol 1 contra 1 con sprites pixel art, hecho con TypeScript y Vite.
+Se juega con teclado en la compu, con botones en pantalla en el celular, y contra
+un amigo en la misma red (LAN) desde otro celu o compu.
+
+## Requisitos
+
+- [Bun](https://bun.sh) (probado con 1.4). No hace falta instalar Node.
+- Nada más: los sprites están dentro del repo.
+
+```bash
+bun install
+bun run dev      # http://127.0.0.1:5173
+```
+
+## Jugar desde el celular (LAN)
+
+Los dos dispositivos tienen que estar en la **misma red Wi-Fi**.
+
+1. En la compu, dentro de la carpeta del proyecto:
+
+   ```bash
+   bun run lan
+   ```
+
+   Compila el juego y levanta el servidor de salas en el puerto `8787`.
+
+2. El comando imprime dos direcciones. La que sirve para el celu es la de la red
+   Wi-Fi, por ejemplo:
+
+   ```
+   En esta compu:   http://localhost:8787
+   Desde el celu:   http://192.168.100.56:8787
+   ```
+
+3. Abrí esa dirección en el navegador del celular (Chrome, Safari, el que sea) y
+   girá el teléfono en horizontal. En vertical el juego pide girar porque la
+   cancha queda muy chica.
+
+4. En una de las dos pantallas: **EN LAN → CREAR SALA**. Aparece un código de 4
+   letras.
+
+5. En la otra pantalla: **EN LAN → escribí el código → UNIRSE**.
+
+6. Cuando el anfitrión vea "Rival conectado", toca **ELEGIR JUGADORES**, elige
+   personajes y reglas, y arranca con **JUGAR**.
+
+Quién maneja a quién: el anfitrión juega con el jugador de la izquierda y el
+invitado con el de la derecha. En el celular los botones (`◀ ▶`, `SALTO`,
+`PATEAR`) aparecen abajo y se pueden apretar varios a la vez.
+
+### Si algo no anda
+
+- Windows puede preguntar por el firewall la primera vez: permití la **red
+  privada**, si no el celu no llega al servidor.
+- Si la dirección no abre, revisá que los dos estén en la misma red y que no haya
+  una VPN de por medio.
+- `bun run dev` (Vite) **no** tiene el servidor de salas: el modo LAN se prueba con
+  `bun run lan`.
+- Ese servidor sirve lo que está compilado en `dist/`. Después de cambiar código,
+  volvé a correr `bun run lan` (compila de nuevo antes de levantar el servidor).
+- Para jugar con alguien que no está en tu red habría que abrir el puerto `8787`
+  en el router o usar un túnel; el proyecto está pensado para LAN.
+
+## Modos
+
+- **1 VS 1**: dos jugadores en el mismo teclado. J1 `A`/`D`, `W` salto, `F`
+  patada. J2 flechitas, `↑` salto, `↓` patada.
+- **CONTRA LA IA**: la computadora maneja a J2.
+- **EN LAN**: un amigo desde otro dispositivo.
+- **Reglas** del partido: reloj (sin límite, 3, 5 o 10 minutos), tope de goles, y
+  definición si terminan empatados (nada, gol de oro o tie-break).
+- Atajos: `P` pausa, `R` reiniciar, `I` prender/apagar la IA.
+
+## Sprites
+
+Todos los personajes miden **40 x 50** y miran en 3/4 hacia la derecha.
+
+```
+sprites/equipos/412/    412_*.png, escudo_412.png
+sprites/equipos/TG/     tg_*.png, escudo_topglobales.png
+sprites/equipos/CA/     ca_*.png, escudo_coscuarmy.png
+sprites/equipos/PLM/    plm_*.png, escudo_plm.png
+sprites/cancha/         pasto_largo.png, arco2.0.png
+sprites/efectos/        botin.png, mareado.png
+sprites/pelotas/        pelota.png
+sprites/template/       archivos .pdn de origen y scripts de export
+```
+
+Para sumar un personaje: el PNG en la carpeta del equipo, el import en
+`src/assets.ts` y la entrada en `src/characters.ts` (nombre, equipo, sprite y
+stats). Los equipos genéricos (CoscuArmy y PLM) se generan desde
+`sprites/template/template base.pdn` con
+`sprites/template/export/build_template_teams.py` (necesita `pypdn`, `numpy` y
+`pillow`).
+
+## Estructura
+
+```
+src/main.ts          menús, selector de personajes y reglas
+src/game/Game.ts     simulación del partido y dibujo de la cancha
+src/entities/        jugador y pelota
+src/input/           teclado, táctil y entrada remota (LAN)
+src/net/             cliente WebSocket y protocolo del modo LAN
+server/lan.ts        servidor que sirve el build y junta a dos jugadores
+```
+
+En LAN el anfitrión es el único que simula: manda el estado 30 veces por segundo
+y el invitado manda sus botones, así los dos celulares no necesitan correr la
+misma física.
+
+## Scripts
+
+| Comando | Qué hace |
+| --- | --- |
+| `bun run dev` | Servidor de desarrollo con recarga en caliente (`127.0.0.1:5173`) |
+| `bun run build` | Typecheck + build en `dist/` |
+| `bun run preview` | Sirve `dist/` en `127.0.0.1` |
+| `bun run lan` | Compila y levanta el servidor de LAN con salas |
