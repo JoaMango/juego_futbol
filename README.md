@@ -94,6 +94,9 @@ por `http://` en la red, usá el botón `⛶`.
 - **EN LAN**: un amigo desde otro dispositivo.
 - **Reglas** del partido: reloj (sin límite, 3, 5 o 10 minutos), tope de goles, y
   definición si terminan empatados (nada, gol de oro o tie-break).
+- **Cancha**: **grande** (800 de ancho, pasto largo, arco alto y pelota normal)
+  o **chica** (600 de ancho, centrada, con pasto corto, arco de palos y una
+  pelota más chica, la mitad).
 - Atajos: `R` reiniciar, `I` prender/apagar la IA. La pausa va con el botón PAUSA (en LAN pausa a los dos dispositivos) y no se pueden cambiar los personajes en medio del partido.
 
 ## Pelotas especiales
@@ -110,6 +113,13 @@ peso (sale al saque siguiente):
 - **Golf**: la más chica y rápida de patear.
 - **Vóley**: rebota bastante y **Americano**: pesada y pica poco.
 
+## Obstáculo 1
+
+Algunos partidos tienen el **círculo** (`obstáculo1.png`) flotando en el aire
+abajo del marcador, en el medio de la cancha: cuando está, las burbujas no
+aparecen adentro de ese círculo (se sortean de nuevo hasta quedar afuera).
+Todavía no choca con la pelota ni con los jugadores.
+
 ## Sprites
 
 Todos los personajes miden **40 x 50** y miran en 3/4 hacia la derecha.
@@ -119,9 +129,11 @@ sprites/equipos/412/    412_*.png, escudo_412.png
 sprites/equipos/TG/     tg_*.png, escudo_topglobales.png
 sprites/equipos/CA/     ca_*.png, escudo_coscuarmy.png
 sprites/equipos/PLM/    plm_*.png, escudo_plm.png
-sprites/cancha/         pasto_largo.png, arco2.0.png
+sprites/cancha/         pasto_largo.png, pasto_corto.png, arco2.0.png,
+                        arco_palos.png, obstáculo1.png
 sprites/efectos/        botin.png, mareado.png
-sprites/pelotas/        pelota.png, ASSET PACK/64x64/ (pelotas especiales)
+sprites/pelotas/        pelota.png, pelota_2.png,
+                        ASSET PACK/64x64/ (pelotas especiales)
 sprites/template/       archivos .pdn de origen y scripts de export
 ```
 
@@ -135,7 +147,8 @@ stats). Los equipos genéricos (CoscuArmy y PLM) se generan desde
 ## Estructura
 
 ```
-src/main.ts          menús, selector de personajes y reglas
+src/main.ts          menús, selector de personajes, reglas y cancha
+src/court.ts         cancha grande y chica (pasto, arco y pelota)
 src/game/Game.ts     simulación del partido y dibujo de la cancha
 src/entities/        jugador y pelota
 src/input/           teclado, táctil y entrada remota (LAN)

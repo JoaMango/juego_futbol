@@ -2,7 +2,7 @@ import type { Sprites } from '../assets';
 import { BALL_KINDS, BUBBLE, BUBBLE_KINDS, type BallKind } from '../balls';
 import { SimpleAI } from '../ai/SimpleAI';
 import { COKER, DAVO, type CharacterDef } from '../characters';
-import { GROUND_Y, PLAYER, STEP, RULES, WORLD } from '../config';
+import { GROUND_Y, OBSTACLE, PLAYER, STEP, RULES, WORLD } from '../config';
 import { drawSprite } from '../core/draw';
 import { closestPoint } from '../core/math';
 import { Ball, aimDirection, aimPath } from '../entities/Ball';
@@ -54,6 +54,8 @@ export class Game {
   private bubble: { x: number; y: number; kind: BallKind; life: number; bob: number } | null = null;
   /** Segundos que faltan para la próxima burbuja. */
   private bubbleWait = 0;
+  /** Algunos partidos tienen el obstáculo 1 (el círculo bajo el marcador). */
+  private obstacle = Math.random() < 0.5;
 
   /** Se llama una sola vez cuando el partido termina. */
   onMatchEnd: ((outcome: MatchOutcome) => void) | null = null;
@@ -112,6 +114,7 @@ export class Game {
       notice: this.notice,
       noticeText: this.noticeText,
       noticeSub: this.noticeSub,
+      obstacle: this.obstacle,
       ball: { x: this.ball.x, y: this.ball.y, angle: this.ball.angle, kind: this.ball.kind },
       bubble: this.bubble
         ? { x: this.bubble.x, y: this.bubble.y, kind: this.bubble.kind }
@@ -136,6 +139,7 @@ export class Game {
     this.notice = snapshot.notice;
     this.noticeText = snapshot.noticeText;
     this.noticeSub = snapshot.noticeSub;
+    this.obstacle = snapshot.obstacle;
 
     this.ball.setKind(snapshot.ball.kind);
     this.ball.x = snapshot.ball.x;
@@ -162,6 +166,7 @@ export class Game {
 
   restart(): void {
     this.score = [0, 0];
+    this.obstacle = Math.random() < 0.5;
     this.phase = 'regular';
     this.over = false;
     this.elapsed = 0;
@@ -324,13 +329,32 @@ export class Game {
 
   private spawnBubble(): void {
     const kind = BUBBLE_KINDS[Math.floor(Math.random() * BUBBLE_KINDS.length)];
-    this.bubble = {
-      x: 150 + Math.random() * 500,
-      y: 90 + Math.random() * 130,
-      kind,
-      life: BUBBLE.life,
-      bob: 0,
-    };
+    let x = 150 + Math.random() * 500;
+    // En el aire, pero a la altura del tiro: con la comba de la patada la
+    // pelota llega hasta unos 140 px por arriba del pie.
+    let y = 250 + Math.random() * 55;
+
+    // El obstáculo 1 ocupa el medio de la cancha: la burbuja no puede nacer
+    // adentro de ese círculo, así que se sortea de nuevo hasta que quede
+    // afuera (con un poco de aire, para que no quede pegada al borde).
+    if (this.obstacle) {
+      const gap = OBSTACLE.radius + BUBBLE.radius + 6;
+      for (let tries = 0; tries < 24; tries += 1) {
+        const dx = x - OBSTACLE.x;
+        const dy = y - OBSTACLE.y;
+        if (dx * dx + dy * dy > gap * gap) break;
+        x = 150 + Math.random() * 500;
+        y = 250 + Math.random() * 55;
+      }
+
+      const dx = x - OBSTACLE.x;
+      const dy = y - OBSTACLE.y;
+      if (dx * dx + dy * dy <= gap * gap) {
+        x = OBSTACLE.x + (dx < 0 ? -gap : gap);
+      }
+    }
+
+    this.bubble = { x, y, kind, life: BUBBLE.life, bob: 0 };
   }
 
   private waitForBubble(base: number = BUBBLE.minWait): void {
@@ -554,8 +578,9 @@ export class Game {
     const ctx = this.ctx;
     ctx.imageSmoothingEnabled = false;
 
-    drawField(ctx, this.sprites);
+    drawField(ctx, FIELD, this.sprites);
     for (const goal of [FIELD.left, FIELD.right]) drawGoal(ctx, goal, this.sprites);
+    if (this.obstacle) this.drawObstacle();
 
     for (const player of this.players) {
       drawSprite(
@@ -684,6 +709,18 @@ export class Game {
       player.y - img.height - 6 + bob,
       DIZZY_FRAME_W,
       img.height,
+    );
+  }
+
+  /** Obstáculo 1: el círculo que flota abajo del marcador (32 x 32 al doble). */
+  private drawObstacle(): void {
+    const size = OBSTACLE.radius * 2;
+    this.ctx.drawImage(
+      this.sprites.obstaculo,
+      OBSTACLE.x - size / 2,
+      OBSTACLE.y - size / 2,
+      size,
+      size,
     );
   }
 

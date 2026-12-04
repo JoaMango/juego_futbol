@@ -1,5 +1,6 @@
 import type { Sprites } from './assets';
 import { BALL } from './config';
+import { COURTS, type CourtId } from './court';
 
 /**
  * Pelotas especiales. De vez en cuando aparece una burbuja en el aire con
@@ -34,16 +35,19 @@ export interface BallKindDef {
   dizzy: boolean;
 }
 
+/** La pelota normal cambia con la cancha (la chica es más chica). */
+const normal: BallKindDef = {
+  name: 'Pelota',
+  sprite: 'pelota',
+  radius: BALL.radius,
+  gravity: BALL.gravity,
+  bounce: BALL.groundRestitution,
+  kick: 1,
+  dizzy: false,
+};
+
 export const BALL_KINDS: Record<BallKind, BallKindDef> = {
-  normal: {
-    name: 'Pelota',
-    sprite: 'pelota',
-    radius: BALL.radius,
-    gravity: BALL.gravity,
-    bounce: BALL.groundRestitution,
-    kick: 1,
-    dizzy: false,
-  },
+  normal,
   tenis: {
     name: 'Tenis',
     sprite: 'pelota_tenis',
@@ -109,6 +113,13 @@ export const BALL_KINDS: Record<BallKind, BallKindDef> = {
   },
 };
 
+/** La pelota normal según la cancha: sprite y radio de `COURTS`. */
+export function applyCourtBall(court: CourtId): void {
+  const def = COURTS[court];
+  normal.sprite = def.ballSprite;
+  normal.radius = def.ballRadius;
+}
+
 /** Las que pueden aparecer en la burbuja (la normal no). */
 export const BUBBLE_KINDS: BallKind[] = [
   'tenis',
@@ -124,7 +135,7 @@ export const BUBBLE = {
   /** Radio de la burbuja en el aire. */
   radius: 22,
   /** Segundos que queda la burbuja si nadie la toca. */
-  life: 11,
+  life: 16,
   /** Espera entre una burbuja y la siguiente. */
   minWait: 12,
   maxWait: 22,

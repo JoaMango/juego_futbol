@@ -1,7 +1,8 @@
 /**
  * Constantes de diseño del prototipo.
- * Todas las medidas están en píxeles de la cancha virtual (800 x 450),
- * que coincide con el ancho del sprite `pasto_largo` (800 x 24).
+ * Todas las medidas están en píxeles de la cancha virtual (800 x 450). La
+ * cancha grande mide 800 de ancho (`pasto_largo`) y la chica 600
+ * (`pasto_corto`), centrada en el mismo lienzo.
  */
 
 export const WORLD = { width: 800, height: 450 } as const;
@@ -46,8 +47,11 @@ export const BALL = {
   headSlide: 90,
 } as const;
 
-/** `arco2.0.png` mide 50x200; `height` es el alto de la boca en la cancha. */
-export const GOAL = { spriteWidth: 50, spriteHeight: 200, height: 130 } as const;
+/**
+ * Obstáculo 1 (`obstáculo1.png`): un círculo que flota abajo del marcador en
+ * algunos partidos. Mientras está, las burbujas no aparecen adentro.
+ */
+export const OBSTACLE = { x: WORLD.width / 2, y: 276, radius: 32 } as const;
 
 export const RULES = {
   /** Cuánto dura la pausa de gol antes del saque. */

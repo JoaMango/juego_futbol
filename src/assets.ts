@@ -27,7 +27,11 @@ import pelotaGolfUrl from '../sprites/pelotas/ASSET PACK/64x64/golf.png';
 import pelotaVoleyUrl from '../sprites/pelotas/ASSET PACK/64x64/valleyball.png';
 import pelotaFutbolUrl from '../sprites/pelotas/ASSET PACK/64x64/football.png';
 import pastoLargoUrl from '../sprites/cancha/pasto_largo.png';
+import pastoCortoUrl from '../sprites/cancha/pasto_corto.png';
 import arcoUrl from '../sprites/cancha/arco2.0.png';
+import arcoPalosUrl from '../sprites/cancha/arco_palos.png';
+import obstaculoUrl from '../sprites/cancha/obstáculo1.png';
+import pelotaChicaUrl from '../sprites/pelotas/pelota_2.png';
 import botinUrl from '../sprites/efectos/botin.png';
 import mareadoUrl from '../sprites/efectos/mareado.png';
 import escudo412Url from '../sprites/equipos/412/escudo_412.png';
@@ -66,7 +70,15 @@ export interface Sprites {
   pelota_voley: HTMLImageElement;
   pelota_futbol: HTMLImageElement;
   pasto_largo: HTMLImageElement;
+  /** Franja de la cancha chica (600 x 30). */
+  pasto_corto: HTMLImageElement;
   arco: HTMLImageElement;
+  /** Arco de palos de la cancha chica (50 x 72). */
+  arco_palos: HTMLImageElement;
+  /** Obstáculo 1: el círculo que flota abajo del marcador (32 x 32). */
+  obstaculo: HTMLImageElement;
+  /** Pelota de la cancha chica (12 x 12): la mitad de la normal. */
+  pelota_chica: HTMLImageElement;
   /** Botín horizontal (24 x 12) que se ve mientras se aprieta patear. */
   botin: HTMLImageElement;
   /** Mareado: 3 fotogramas de 40 x 15 (120 x 15). */
@@ -108,7 +120,11 @@ const SOURCES: Record<keyof Sprites, string> = {
   pelota_voley: pelotaVoleyUrl,
   pelota_futbol: pelotaFutbolUrl,
   pasto_largo: pastoLargoUrl,
+  pasto_corto: pastoCortoUrl,
   arco: arcoUrl,
+  arco_palos: arcoPalosUrl,
+  obstaculo: obstaculoUrl,
+  pelota_chica: pelotaChicaUrl,
   botin: botinUrl,
   mareado: mareadoUrl,
   escudo_412: escudo412Url,

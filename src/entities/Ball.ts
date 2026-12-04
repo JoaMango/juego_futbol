@@ -1,5 +1,5 @@
 import { BALL_KINDS, DIZZY_IMPACT, type BallKind, type BallKindDef } from '../balls';
-import { BALL, GROUND_Y, WORLD } from '../config';
+import { BALL, GROUND_Y } from '../config';
 import { clamp, closestPoint, type Rect } from '../core/math';
 import { FIELD } from '../field';
 
@@ -36,17 +36,26 @@ export function aimDirection(
     len = Math.hypot(ax, ay);
   }
 
-  // Sesgo hacia adelante y hacia arriba: tiro con comba, no recto.
-  let nx = (ax / len) * 0.85 + facing * 0.25;
-  let ny = (ay / len) * 0.85 - 0.45;
+  // Sesgo hacia adelante y sobre todo hacia arriba: tiro con comba, no recto.
+  let nx = (ax / len) * 0.6 + facing * 0.3;
+  let ny = (ay / len) * 0.6 - 0.75;
 
   // Nunca para atrás: si la pelota quedó detrás del pie, el tiro sale
   // igual para adelante (que no la patee lo filtra `Player.tryKick`).
-  if (nx * facing < 0) nx = facing * 0.25;
+  if (nx * facing < 0) nx = facing * 0.3;
 
-  const nlen = Math.hypot(nx, ny) || 1;
+  let nlen = Math.hypot(nx, ny) || 1;
   nx /= nlen;
   ny /= nlen;
+
+  // Bien para arriba, pero nunca de punta: como máximo 66° (no 90°).
+  const steepest = -2.25;
+  if (ny < steepest * Math.abs(nx)) {
+    ny = steepest * Math.abs(nx);
+    nlen = Math.hypot(nx, ny) || 1;
+    nx /= nlen;
+    ny /= nlen;
+  }
 
   return { nx, ny };
 }
@@ -85,7 +94,7 @@ export function aimPath(
     py += speedY * dt;
 
     // Si la pelota chocaría con el piso o una pared, la línea se corta.
-    if (py + r >= GROUND_Y || px - r < 0 || px + r > WORLD.width) break;
+    if (py + r >= GROUND_Y || px - r < FIELD.minX || px + r > FIELD.maxX) break;
     if (flown < next) continue;
 
     points.push({ x: px, y: py });
@@ -144,7 +153,7 @@ export class Ball {
 
     const r = this.radius;
     if (this.y + r > GROUND_Y) this.y = GROUND_Y - r;
-    this.x = clamp(this.x, r, WORLD.width - r);
+    this.x = clamp(this.x, FIELD.minX + r, FIELD.maxX - r);
   }
 
   /** Marea al rival si una pelota pesada le pega de frente o desde arriba. */
@@ -211,12 +220,13 @@ export class Ball {
       this.vx *= Math.exp(-BALL.groundFriction * dt);
     }
 
-    if (this.x - r < 0) {
-      this.x = r;
+    // Paredes de la cancha: en la chica la pelota no sale del pasto.
+    if (this.x - r < FIELD.minX) {
+      this.x = FIELD.minX + r;
       if (this.vx < 0) this.vx = -this.vx * BALL.wallRestitution;
     }
-    if (this.x + r > WORLD.width) {
-      this.x = WORLD.width - r;
+    if (this.x + r > FIELD.maxX) {
+      this.x = FIELD.maxX - r;
       if (this.vx > 0) this.vx = -this.vx * BALL.wallRestitution;
     }
 

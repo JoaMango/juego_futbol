@@ -1,4 +1,5 @@
 import type { BallKind } from '../balls';
+import type { CourtId } from '../court';
 import type { MatchOutcome, MatchRules } from '../match';
 import type { PlayerInput } from '../input/InputManager';
 
@@ -41,6 +42,8 @@ export interface GameSnapshot {
   ball: { x: number; y: number; angle: number; kind: BallKind };
   /** Burbuja con una pelota especial, si hay una en el aire. */
   bubble: { x: number; y: number; kind: BallKind } | null;
+  /** El partido tiene el obstáculo 1 (el círculo bajo el marcador). */
+  obstacle: boolean;
   players: [PlayerNetState, PlayerNetState];
 }
 
@@ -55,8 +58,8 @@ export type NetMessage =
   | { t: 'peer-joined' }
   | { t: 'peer-left' }
   | { t: 'error'; message: string }
-  /** Arranca el partido: personajes elegidos y reglas. */
-  | { t: 'start'; characters: [string, string]; rules: MatchRules }
+  /** Arranca el partido: personajes elegidos, reglas y cancha. */
+  | { t: 'start'; characters: [string, string]; rules: MatchRules; court: CourtId }
   | { t: 'input'; input: PlayerInput }
   /** Pausa o reanuda el partido: los dos dispositivos ven lo mismo. */
   | { t: 'pause'; paused: boolean }

@@ -10,6 +10,9 @@ import {
   type TeamId,
 } from './characters';
 import { WORLD } from './config';
+import { applyCourtBall } from './balls';
+import { COURTS, COURT_OPTIONS, type CourtId } from './court';
+import { setFieldCourt } from './field';
 import {
   DEFAULT_RULES,
   GOAL_OPTIONS,
@@ -102,6 +105,7 @@ async function boot(): Promise<void> {
   const ruleTime = byId('#rule-time');
   const ruleGoals = byId('#rule-goals');
   const ruleTie = byId('#rule-tie');
+  const ruleCourt = byId('#rule-court');
   const fulltime = byId('#fulltime');
   const ftTitle = byId('#ft-title');
   const ftDetail = byId('#ft-detail');
@@ -120,11 +124,20 @@ async function boot(): Promise<void> {
   const rules: MatchRules = { ...DEFAULT_RULES };
   /** Reglas con las que está armado el partido que hay detrás de los menús. */
   let appliedRules = JSON.stringify(rules);
+  /** Cancha elegida y la que está armada en el partido de atrás. */
+  let court: CourtId = 'grande';
+  let appliedCourt: CourtId = 'grande';
   /** Música de la partida: arranca con el click de JUGAR. */
   const music = new Music();
 
   const teamCharacters = (team: TeamId): CharacterDef[] =>
     CHARACTERS.filter((character) => character.team === team);
+
+  /** Cambia la cancha: geometría de los arcos y tamaño de la pelota. */
+  const useCourt = (value: CourtId): void => {
+    setFieldCourt(value);
+    applyCourtBall(value);
+  };
 
   /** Selector de personajes: banderas, panel de stats y los dos en la cancha. */
   const renderSelect = (): void => {
@@ -193,7 +206,7 @@ async function boot(): Promise<void> {
     if (pickStats) pickStats.replaceChildren(...buildStatRows(current));
 
     if (pickField) {
-      pickField.style.backgroundImage = `linear-gradient(180deg, rgba(10, 17, 30, 0.55), rgba(0, 0, 0, 0) 65%), url(${sprites.pasto_largo.src})`;
+      pickField.style.backgroundImage = `linear-gradient(180deg, rgba(10, 17, 30, 0.55), rgba(0, 0, 0, 0) 65%), url(${sprites[COURTS[court].ground].src})`;
       pickField.replaceChildren(
         ...([0, 1] as const).map((index) => {
           const chosen = pick[index];
@@ -244,9 +257,22 @@ async function boot(): Promise<void> {
 
   /**
    * Reglas del partido: el reloj y el tope de goles son independientes (se
-   * pueden usar los dos a la vez) y la definición sólo aplica si hay reloj.
+   * pueden usar los dos a la vez), la definición sólo aplica si hay reloj y la
+   * cancha se elige aparte (la chica trae pasto corto y una pelota más chica).
    */
   const renderRules = (): void => {
+    if (ruleCourt) {
+      ruleCourt.replaceChildren(
+        ...COURT_OPTIONS.map((option) =>
+          ruleChip(option.label, court === option.value, () => {
+            court = option.value;
+            renderRules();
+            renderSelect();
+          }),
+        ),
+      );
+    }
+
     if (ruleTime) {
       ruleTime.replaceChildren(
         ...TIME_OPTIONS.map((option) =>
@@ -436,10 +462,11 @@ async function boot(): Promise<void> {
     fulltime.hidden = false;
   };
 
-  /** El invitado recibe los personajes y las reglas y arranca a dibujar. */
+  /** El invitado recibe los personajes, las reglas y la cancha. */
   const startGuestMatch = (
     characters: [string, string],
     incomingRules: MatchRules,
+    incomingCourt: CourtId,
   ): void => {
     const [left, right] = characters.map(
       (id) => CHARACTERS.find((character) => character.id === id) ?? DAVO,
@@ -451,6 +478,9 @@ async function boot(): Promise<void> {
     started[1] = right;
     Object.assign(rules, incomingRules);
     appliedRules = JSON.stringify(rules);
+    court = incomingCourt;
+    appliedCourt = incomingCourt;
+    useCourt(incomingCourt);
     wantsAI = false;
 
     if (!game) {
@@ -483,7 +513,7 @@ async function boot(): Promise<void> {
   /** Le avisa al invitado con qué personajes y reglas se juega. */
   const sendNetStart = (): void => {
     if (netRole !== 'host' || !net.connected) return;
-    net.send({ t: 'start', characters: [pick[0].id, pick[1].id], rules: { ...rules } });
+    net.send({ t: 'start', characters: [pick[0].id, pick[1].id], rules: { ...rules }, court });
   };
 
   net.onMessage = (message) => {
@@ -517,7 +547,7 @@ async function boot(): Promise<void> {
         break;
 
       case 'start':
-        startGuestMatch(message.characters, message.rules);
+        startGuestMatch(message.characters, message.rules, message.court);
         break;
 
       case 'input':
@@ -566,14 +596,18 @@ async function boot(): Promise<void> {
     const changed = started[0] !== pick[0] || started[1] !== pick[1];
     const rulesKey = JSON.stringify(rules);
     const rulesChanged = rulesKey !== appliedRules;
+    const courtChanged = court !== appliedCourt;
 
     if (!game) {
+      useCourt(court);
       game = new Game(canvas, sprites, inputs, pick);
       game.onMatchEnd = showFullTime;
       game.setRules(rules);
       game.start();
-    } else if (rulesChanged || game.isOver) {
-      // Otras reglas o un partido que ya terminó: se juega uno nuevo desde cero.
+    } else if (rulesChanged || courtChanged || game.isOver) {
+      // Otras reglas, otra cancha o un partido que ya terminó: se juega uno
+      // nuevo desde cero.
+      if (courtChanged) useCourt(court);
       game.setRules(rules);
       game.restart();
       if (changed) game.swapCharacters(pick);
@@ -583,6 +617,7 @@ async function boot(): Promise<void> {
     }
 
     appliedRules = rulesKey;
+    appliedCourt = court;
     if (fulltime) fulltime.hidden = true;
 
     started[0] = pick[0];
